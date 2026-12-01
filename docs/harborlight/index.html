@@ -1573,6 +1573,95 @@ input[type=range]::-moz-range-thumb {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* ---------------- Sightings ---------------- */
+
+/* The layer itself catches nothing: it covers the whole scene, so if it
+   took pointer events it would swallow every click meant for the canvas,
+   the crew or the sail button. Only the sightings themselves are live. */
+.sightings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sighting {
+  position: absolute;
+  /* The drawn mark is 26px, but the button is 44 -- the smallest target
+     a thumb reliably finds. The icon is centred in the slack rather than
+     the button being drawn that big. */
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: sighting-pass 4.2s ease-in-out forwards;
+}
+
+.sighting svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Two shadows, not one. A 1.7px stroke needs a tight bright core to
+     read as lit and a wide soft halo to separate it from the water; a
+     single mid-opacity shadow does neither and the gull disappeared
+     into the night sky. Still nowhere near the lamp or the moon --
+     the risk readout is what should hold the eye. */
+  filter: drop-shadow(0 0 2px rgba(242, 193, 78, .95))
+          drop-shadow(0 0 9px rgba(242, 193, 78, .45));
+}
+
+.sighting:hover svg,
+.sighting:focus-visible svg { stroke-width: 2.1; }
+.sighting:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
+.sighting:active svg { transform: scale(.88); }
+
+/* A gull is in the air, so it rides higher and moves more. */
+.sighting-gull svg { width: 30px; height: 30px; }
+
+/* Only translation here, never scale. Scaling the button shrinks its
+   hit box with it, and a target that is 44px at rest but 31px while it
+   fades in is not a 44px target -- measured at 33px before this was
+   split in two. The flourish belongs on the icon, which nobody taps. */
+@keyframes sighting-pass {
+  0%   { opacity: 0; transform: translate(0, 6px); }
+  14%  { opacity: 1; transform: translate(calc(var(--drift, 0px) * .14), 0); }
+  76%  { opacity: 1; transform: translate(calc(var(--drift, 0px) * .76), 0); }
+  100% { opacity: 0; transform: translate(var(--drift, 0px), -4px); }
+}
+
+.sighting svg { animation: sighting-swell 4.2s ease-in-out forwards; }
+
+@keyframes sighting-swell {
+  0%   { transform: scale(.7); }
+  14%  { transform: scale(1); }
+  76%  { transform: scale(1); }
+  100% { transform: scale(.92); }
+}
+
+/* Asked not to be moved at: it still appears, still waits the same four
+   seconds and is still worth the same -- it simply holds still. */
+@media (prefers-reduced-motion: reduce) {
+  .sighting { animation: sighting-hold 4.2s steps(1, end) forwards; }
+  .sighting svg { animation: none; }
+  @keyframes sighting-hold {
+    0%, 92% { opacity: 1; }
+    100%    { opacity: 0; }
+  }
+}
 </style>
 <!-- Order matters: cloud.js publishes window.HarborlightCloud, which
      game.js looks for at boot. Both deferred, so order is preserved. -->
@@ -1660,6 +1749,12 @@ input[type=range]::-moz-range-thumb {
         <div class="crew-row" id="crew-row"></div>
         <div class="crew-pips" id="crew-calls"></div>
       </div>
+
+      <!-- Sightings are real elements rather than canvas drawings, the
+           same as the crew above and the button below. That buys a tap
+           target you can size, a focusable control, and a thing a test
+           can actually click. -->
+      <div class="sightings" id="sightings" aria-live="off"></div>
 
       <div class="stage-hud">
         <button class="primary action-btn" id="action-btn">Set sail</button>
@@ -1850,6 +1945,7 @@ input[type=range]::-moz-range-thumb {
     </ul>
     <p>Working her hard and heaving to are <em>standing orders</em> &mdash; a new one replaces the one before it rather than piling on top, so pressing the same button twice never doubles anything. Trimming is a one-off and leaves the standing order alone.</p>
     <p>You start with three calls a voyage and five seconds between them. A ship's bosun from the shipyard raises both, and gets a better result out of every order besides. Spending calls beats hoarding them, and spending them at the right moment beats spending them early.</p>
+    <p><strong>Keep a watch.</strong> Things cross the water while she is working &mdash; a gull, porpoises running alongside, a crate of stores adrift, and now and then a whale. Tap one before it goes and it pays. Every one of them is good and none of them is a trick, so missing one costs you nothing you had. Most add to the catch, which means they ride home with her and go down with her too; a crate of stores goes on the chandler’s shelf as a provision, and a chart found in a bottle earns a finder’s fee the harbor office pays on the spot. What one is worth scales with the ground you are on, so a gull is worth as much notice on a night cargo run as it is on your first morning out.</p>
     <p><strong>Call it home.</strong> Recalling stops the catch growing and banks what she has. The sail home is safe &mdash; the decision is the whole game.</p>
     <p><strong>The chandler sells two things.</strong> Provisions are paid for out of your bank, with money you earned at sea. Below them are funds bought with real money, which is how you support the game if you want to &mdash; they are in-game funds only, carry no cash value, and nothing you can buy is needed to finish anything. A purchase is tied to your account rather than this browser, so you need to be signed in, and it is delivered the next time the game can reach the harbor office.</p>
     <p><strong>Put your name up if you like.</strong> The harbor register ranks skippers by standing, and the button in the header opens it. Reading it needs nothing; appearing on it needs an account and a name you choose, and you can take your name off again whenever you want. Your standing is posted when a voyage ends &mdash; nothing else about you is, and the name is the only thing other people see, so do not make it your email address.</p>
@@ -2593,6 +2689,153 @@ input[type=range]::-moz-range-thumb {
   function hullSet() { return liveryFind(HULLS, state.cosmetics.hull); }
   function liveryOwned(set) { return !LIVERY_LOCKED || !!set.free; }
 
+  /* ---------------- Sightings ----------------
+
+     Things that pass the boat and can be tapped for a bonus. They exist
+     because a voyage is otherwise a thing you watch: the catch climbs,
+     the danger climbs, and your hands have nothing to do until you
+     decide to turn for home.
+
+     Every one of them is good. Missing one costs nothing you had, and
+     nothing here punishes you for engaging with it -- a feature added
+     to reward attention should not also fine you for it.
+
+     WHY THE VALUES ARE FLAT. The catch is (mult - 1) * catchMul and
+     compounds every frame, so a bonus that nudges catchMul scales all
+     FUTURE growth too and moves the moment you should recall -- which
+     would quietly invalidate the simulated tuning the whole economy
+     rests on. A flat bonus changes what you got, never the marginal
+     trade-off, so the optimal-stopping maths survives untouched.
+
+     They are a share of what a FULL HOLD is worth on this ground rather
+     than a fixed number of dollars, so a gull is still worth noticing
+     on Night Cargo Runs. That is a constant within a voyage, so it
+     still does not compound.
+
+     And the bonus carries no weight: loadRatio reads catchFrac, which
+     this does not touch, so the load line and the overload curve are
+     exactly where the simulation left them. */
+
+  var SIGHTINGS = [
+    { id: 'gull',     weight: 30, kind: 'haul', share: 0.018, band: 'sky',
+      label: 'A gull wheels past',
+      text:  'A gull leads you to a patch of bait fish.' },
+
+    { id: 'porpoise', weight: 22, kind: 'haul', share: 0.045, band: 'sea',
+      label: 'Porpoises running',
+      text:  'Porpoises run alongside and the nets come up heavier.' },
+
+    { id: 'stores',   weight: 14, kind: 'prov', prov: 1,      band: 'sea',
+      label: 'A crate of stores, adrift',
+      text:  'A crate of stores, adrift and barely afloat. Hauled aboard.' },
+
+    /* Paid straight to the bank, and the reason is thematic rather than
+       mechanical: a chart is information, not cargo. You never carried
+       it, so it cannot go down with her. */
+    { id: 'bottle',   weight: 12, kind: 'cash', share: 0.030, band: 'sea',
+      label: 'A bottle with a chart in it',
+      text:  'A chart in a bottle. The harbor office pays a finder\u2019s fee.' },
+
+    { id: 'whale',    weight: 6,  kind: 'haul', share: 0.110, band: 'sea',
+      label: 'A whale breaches',
+      text:  'A whale breaches off the bow \u2014 and the shoal it was driving is yours.' }
+  ];
+
+  var SIGHT_ICONS = {
+    gull:     '<path d="M2 13 Q 7.5 5 12 12 Q 16.5 5 22 13"/>',
+    porpoise: '<path d="M3 18 Q 12 2 21 17"/><path d="M12 9 l4 -3"/><path d="M2 21 h20"/>',
+    stores:   '<rect x="4" y="7" width="16" height="12" rx="1.5"/><path d="M4 13h16M12 7v12"/>',
+    bottle:   '<path d="M10 3h4v4l2 3v11H8V10l2-3z"/><path d="M8 14h8"/>',
+    whale:    '<path d="M2 18 Q 10 6 18 17"/><path d="M18 17 l4 -4 v8z"/><path d="M8 7 q 1 -4 3 -5"/>'
+  };
+
+  function pickSighting() {
+    var total = 0, i;
+    for (i = 0; i < SIGHTINGS.length; i++) total += SIGHTINGS[i].weight;
+    var roll = Math.random() * total;
+    for (i = 0; i < SIGHTINGS.length; i++) {
+      roll -= SIGHTINGS[i].weight;
+      if (roll <= 0) return SIGHTINGS[i];
+    }
+    return SIGHTINGS[0];
+  }
+
+  var sightings = [];
+
+  function clearSightings() {
+    for (var i = 0; i < sightings.length; i++) {
+      clearTimeout(sightings[i].timer);
+      if (sightings[i].el.parentNode) sightings[i].el.parentNode.removeChild(sightings[i].el);
+    }
+    sightings = [];
+  }
+
+  function dropSighting(entry) {
+    var i = sightings.indexOf(entry);
+    if (i >= 0) sightings.splice(i, 1);
+    clearTimeout(entry.timer);
+    if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+  }
+
+  function spawnSighting() {
+    var host = el['sightings'];
+    if (!host || !run || run.phase !== 'working') return;
+    /* Two at once is a crowd on a stage this size, and a crowd is the
+       obnoxious version of this feature. */
+    if (sightings.length >= 2) return;
+
+    var kind = pickSighting();
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sighting sighting-' + kind.id;
+    b.setAttribute('aria-label', kind.label);
+    b.dataset.sighting = kind.id;
+    b.dataset.kind = kind.kind;   // haul | prov | cash — where the reward goes
+    b.style.left = (10 + Math.random() * 74) + '%';
+    b.style.top = kind.band === 'sky'
+      ? (12 + Math.random() * 22) + '%'
+      : (56 + Math.random() * 20) + '%';
+    b.style.setProperty('--drift', (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 26) + 'px');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+                  SIGHT_ICONS[kind.id] + '</svg>';
+
+    var entry = { el: b, kind: kind, timer: 0 };
+    b.addEventListener('click', function () { takeSighting(entry); });
+    host.appendChild(b);
+    sightings.push(entry);
+    /* Gone on its own if nobody takes it. Driven by a timer rather than
+       the animation ending, so it still clears itself for anybody who
+       has asked their system for reduced motion. */
+    entry.timer = setTimeout(function () { dropSighting(entry); }, 4200);
+  }
+
+  function takeSighting(entry) {
+    if (!run || run.phase !== 'working') { dropSighting(entry); return; }
+    var k = entry.kind;
+    var msg;
+
+    if (k.kind === 'prov') {
+      state.prov += k.prov;
+      msg = '+' + plural(k.prov, 'provision');
+    } else {
+      var amount = round2(run.scale * k.share);
+      if (k.kind === 'cash') {
+        addBank(amount);
+        msg = '+' + fmt(amount);
+      } else {
+        run.bonus = round2(run.bonus + amount);
+        msg = '+' + fmt(amount);
+      }
+    }
+
+    state.stats.sighted = (state.stats.sighted || 0) + 1;
+    sfxCash();
+    floatMsg(msg, 'gold');
+    logMsg(k.text + ' ' + msg + '.', 'gold');
+    dropSighting(entry);
+    dirty = true;
+  }
+
   /* ---------------- Random events ---------------- */
 
   var EVENTS = [
@@ -2824,7 +3067,7 @@ input[type=range]::-moz-range-thumb {
         voyages: 0, sunk: 0, recalled: 0,
         bestReturn: 0, bestMult: 1, longestTrip: 0,
         earned: 0, lost: 0, insurancePaid: 0, insuranceRecovered: 0,
-        grants: 0, peakBank: START_BANK
+        grants: 0, sighted: 0, peakBank: START_BANK
       },
       log: []
     };
@@ -3254,7 +3497,7 @@ input[type=range]::-moz-range-thumb {
      'account-sync', 'account-msg-in', 'account-sync-now', 'account-signout',
      'account-new', 'account-new-form', 'account-new-pass', 'account-new-msg',
      'account-new-go', 'account-new-who',
-     'livery-list', 'save-where',
+     'livery-list', 'save-where', 'sightings',
      'register-btn', 'register-sheet', 'register-close', 'board-list', 'board-empty',
      'board-msg', 'board-anon', 'board-form', 'board-name', 'board-form-msg',
      'board-go', 'board-mine', 'board-leave', 'board-you',
@@ -3483,7 +3726,10 @@ input[type=range]::-moz-range-thumb {
       ['Provisions spent', s.voyages],
       ['Saved by the locker', fmt(s.insuranceRecovered)],
       ['Peak bank', fmt(s.peakBank)],
-      ['Daily stipends taken', s.grants]
+      ['Daily stipends taken', s.grants],
+      /* || 0 because saves made before sightings existed have no
+         such key, and the panel should read 0, not "undefined". */
+      ['Sightings taken', s.sighted || 0]
     ];
     var html = '';
     for (var i = 0; i < rows.length; i++) {
@@ -4103,6 +4349,8 @@ input[type=range]::-moz-range-thumb {
       survival: 1,
       mods: [],
       nextEvent: 6 + Math.random() * 7,
+      nextSight: 7 + Math.random() * 8,
+      bonus: 0,
       calls: hasCrew() ? crewCalls() : 0,
       crewCd: 0,
       pingT: 1.2,
@@ -4121,7 +4369,11 @@ input[type=range]::-moz-range-thumb {
   }
 
   // What the hold is worth right now.
-  function aboard(r) { return r.scale * catchFrac(r); }
+  /* The bonus is added here rather than folded into catchFrac, so it
+     reaches both settle paths and the salvage locker while staying out
+     of loadRatio -- it is worth money and weighs nothing, which is what
+     keeps the load line where the simulation put it. */
+  function aboard(r) { return r.scale * catchFrac(r) + (r.bonus || 0); }
 
   function recall(reason) {
     if (!run || (run.phase !== 'working' && run.phase !== 'outbound')) return;
@@ -4293,6 +4545,13 @@ input[type=range]::-moz-range-thumb {
       var v = voyage(run.type);
       var g = growthRate(v) * modFactor(run, 'growth');
       run.mult *= Math.exp(g * dt);
+
+      // something passing the boat, worth a tap
+      run.nextSight -= dt;
+      if (run.nextSight <= 0) {
+        spawnSighting();
+        run.nextSight = 9 + Math.random() * 11;
+      }
 
       // random events
       run.nextEvent -= dt * (voyage(run.type).eventRate);
@@ -5408,6 +5667,11 @@ input[type=range]::-moz-range-thumb {
       renderStats();
       renderStore();
     }
+
+    /* Nothing may outlive the voyage it belongs to. Checked here rather
+       than hooked into recall() and sink() separately, so a path added
+       later cannot forget. */
+    if (sightings.length && (!run || run.phase !== 'working')) clearSightings();
 
     saveTimer += dt;
     if (saveTimer > 8) { saveTimer = 0; save(); }
