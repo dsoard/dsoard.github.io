@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api repos/dsoard/harborlight/pulls/*)",
+      "Bash(gh api repos/dsoard/dsoard.github.io/pulls/*)"
+    ]
+  }
+}

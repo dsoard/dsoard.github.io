@@ -1608,29 +1608,38 @@ input[type=range]::-moz-range-thumb {
 }
 
 .sighting svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  /* Two shadows, not one. A 1.7px stroke needs a tight bright core to
-     read as lit and a wide soft halo to separate it from the water; a
-     single mid-opacity shadow does neither and the gull disappeared
-     into the night sky. Still nowhere near the lamp or the moon --
-     the risk readout is what should hold the eye. */
-  filter: drop-shadow(0 0 2px rgba(242, 193, 78, .95))
-          drop-shadow(0 0 9px rgba(242, 193, 78, .45));
+  width: 30px;
+  height: 30px;
+  /* The icons carry their own fills now, so nothing here may impose a
+     colour on them -- a single stroke colour is what made a crate, a
+     whale and a bottle read as the same glowing mark three times over.
+
+     A dark shadow underneath grounds the object against the water, and
+     a faint cool halo stands in for moonlight catching its edge. The
+     halo is doing the job the gold glow used to do, which is making it
+     findable at all, but at a quarter of the strength and in the colour
+     the moon already lights the rest of the scene with. */
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55))
+          drop-shadow(0 0 7px rgba(190, 222, 248, .28));
 }
 
+/* Each is drawn at the size it needs to read, not one size for all: a
+   gull is mostly wingspan, a crate is a solid block, and a breaching
+   whale has to look bigger than the porpoise it is not. */
+.sighting-gull     svg { width: 32px; height: 32px; }
+.sighting-porpoise svg { width: 31px; height: 31px; }
+.sighting-stores   svg { width: 27px; height: 27px; }
+.sighting-bottle   svg { width: 26px; height: 26px; }
+.sighting-whale    svg { width: 38px; height: 38px; }
+
+/* Brightening the whole object is the only hover that still works once
+   each one has its own colours -- there is no single stroke left to
+   thicken. */
 .sighting:hover svg,
-.sighting:focus-visible svg { stroke-width: 2.1; }
+.sighting:focus-visible svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)) brightness(1.18); }
 .sighting:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
 .sighting:active svg { transform: scale(.88); }
 
-/* A gull is in the air, so it rides higher and moves more. */
-.sighting-gull svg { width: 30px; height: 30px; }
 
 /* Only translation here, never scale. Scaling the button shrinks its
    hit box with it, and a target that is 44px at rest but 31px while it
@@ -2741,12 +2750,70 @@ input[type=range]::-moz-range-thumb {
       text:  'A whale breaches off the bow \u2014 and the shoal it was driving is yours.' }
   ];
 
+  /* Drawn as objects rather than symbols: each one filled, in its own
+     material, lit from the upper right because that is where the moon
+     is. The first version was one gold stroke colour with a glow behind
+     it, which made a crate, a whale and a bottle read as the same
+     glowing mark three times over.
+
+     Pale tops and dark undersides are what sells "moonlit thing on the
+     water" at thirty pixels, and the faint ripple under the sea ones is
+     what tells you it is floating rather than hanging in the air. */
   var SIGHT_ICONS = {
-    gull:     '<path d="M2 13 Q 7.5 5 12 12 Q 16.5 5 22 13"/>',
-    porpoise: '<path d="M3 18 Q 12 2 21 17"/><path d="M12 9 l4 -3"/><path d="M2 21 h20"/>',
-    stores:   '<rect x="4" y="7" width="16" height="12" rx="1.5"/><path d="M4 13h16M12 7v12"/>',
-    bottle:   '<path d="M10 3h4v4l2 3v11H8V10l2-3z"/><path d="M8 14h8"/>',
-    whale:    '<path d="M2 18 Q 10 6 18 17"/><path d="M18 17 l4 -4 v8z"/><path d="M8 7 q 1 -4 3 -5"/>'
+
+    /* A gull, underlit against the night: body white, wingtips grey. */
+    gull:
+      '<path fill="#eaf2fa" d="M16 21c-1.9-3.3-4.6-6-7.9-7.7-1.9-1-4-1.7-6.1-2 2.6-1.4 5.7-1.6 8.5-.6 1.9.7 3.6 1.8 5 3.2.4-2.4 1.5-3.9 2.5-3.9s2.1 1.5 2.5 3.9c1.4-1.4 3.1-2.5 5-3.2 2.8-1 5.9-.8 8.5.6-2.1.3-4.2 1-6.1 2-3.3 1.7-6 4.4-7.9 7.7z"/>' +
+      '<path fill="#b4c7d8" d="M2 11.3c2.1.3 4.2 1 6.1 2 1 .5 2 1.1 2.9 1.8-2.8-1.4-5.8-2.7-9-3.8zM30 11.3c-3.2 1.1-6.2 2.4-9 3.8.9-.7 1.9-1.3 2.9-1.8 1.9-1 4-1.7 6.1-2z"/>',
+
+    /* A porpoise mid-arc: slim, sleek, tall dorsal fin, small fluke.
+       Everything about it is drawn narrow, because the one thing it has
+       to be distinguishable from is the whale below. */
+    porpoise:
+      '<ellipse cx="16" cy="26" rx="10" ry="1.9" fill="#9fd0e8" opacity=".22"/>' +
+      '<path fill="#7591a8" d="M5.4 25.8C5.9 17.6 10.6 11.3 17.7 9c2.6-.8 5.2-1 7.6-.5-2.6.7-4.9 1.9-6.9 3.6-4.3 3.6-7 8.8-7.9 14.7-2 .3-3.7-.3-5.1-1z"/>' +
+      '<path fill="#cddfec" d="M10.5 27.3c.9-5.9 3.6-11.1 7.9-14.7.6-.5 1.3-1 2-1.4-3.5 3.8-5.8 8.5-6.9 14-1 .8-2 1.5-3 2.1z"/>' +
+      '<path fill="#5f7c93" d="M15.9 11.6c1-2.7 2.4-4.7 4.2-6-.5 2.1-.4 4 .2 5.8-1.5-.3-3-.2-4.4.2z"/>' +
+      '<path fill="#7591a8" d="M25.3 8.5c1.9-.7 3.8-.7 5.6 0-1.3.8-2 2-2.2 3.6-1-1.5-2.1-2.7-3.4-3.6z"/>' +
+      '<circle cx="8.8" cy="20.4" r=".9" fill="#16222c"/>',
+
+    /* A crate: planked, banded, riding low the way a waterlogged one does. */
+    stores:
+      '<ellipse cx="16" cy="25.4" rx="10.5" ry="2" fill="#9fd0e8" opacity=".22"/>' +
+      '<rect x="5" y="9" width="22" height="15.5" rx="1.6" fill="#8a5c33"/>' +
+      '<path fill="#a3713f" d="M6.6 9h18.8A1.6 1.6 0 0 1 27 10.6v3H5v-3A1.6 1.6 0 0 1 6.6 9z"/>' +
+      '<path fill="none" stroke="#66421f" stroke-width="1.25" d="M5 16.8h22M5 20.6h22M9.4 9.2v15.1M22.6 9.2v15.1"/>' +
+      '<rect x="5.6" y="9.6" width="20.8" height="14.3" rx="1.2" fill="none" stroke="#5a3a1c" stroke-width="1.2"/>',
+
+    /* A bottle: green glass, corked, a rolled chart showing through it. */
+    bottle:
+      '<ellipse cx="16" cy="26.4" rx="8" ry="1.8" fill="#9fd0e8" opacity=".22"/>' +
+      '<rect x="13.2" y="1.9" width="5.6" height="3.1" rx="1" fill="#c69a5e"/>' +
+      '<path fill="#4f8b63" d="M13.4 4.6h5.2v4.6l2.5 4c.5.9.8 1.9.8 2.9v8.1a2 2 0 0 1-2 2h-7.8a2 2 0 0 1-2-2v-8.1c0-1 .3-2 .8-2.9l2.5-4z"/>' +
+      '<rect x="11.5" y="16.4" width="9" height="5.3" rx="1" fill="#e8dab6"/>' +
+      '<path fill="none" stroke="#ab9466" stroke-width=".95" d="M13 18h6M13 20h6"/>' +
+      '<path fill="#86c79b" opacity=".7" d="M14.7 5.8h1.5v3.6l-2.3 3.7c-.4.6-.6 1.3-.6 2V24h-1.5v-8.9c0-1 .3-2 .8-2.9l2.1-3.4z"/>',
+
+    /* A whale, side on and half in the water, blowing.
+
+       It is drawn nothing like the porpoise on purpose. At thirty pixels
+       a dark porpoise and a pale whale are the same animal twice, and
+       the rare one has to be the one you recognise instantly. So: a long
+       low back instead of a steep arc, a blunt rounded snout instead of
+       a beak, a broad two-lobed fluke instead of a little tail, and the
+       spout, which is the part anybody reads as "whale" before they have
+       looked at the rest of it.
+
+       An earlier pass put ventral grooves along the belly, which is
+       honest humpback anatomy and read, at this size, as gill slits on
+       a shark. They are gone. */
+    whale:
+      '<ellipse cx="16" cy="25.8" rx="13" ry="2.2" fill="#9fd0e8" opacity=".25"/>' +
+      '<path fill="#36506a" d="M22.6 21.2c.5-3.2 1.9-5.7 4.2-7.5-.5 2.1-.2 3.9.9 5.5 1.5-.7 3-.6 4.3.2-2.3 1.7-4.5 2.2-6.5 1.6-1 .6-2 .7-2.9.2z"/>' +
+      '<path fill="#3f5c76" d="M1.9 23.9c-.4-3.4.8-6.3 3.6-8.6 3-2.5 6.8-3.7 11.2-3.6 3.5.1 6.4 1.1 8.7 2.9-1.9 1.5-2.9 3.4-3 5.6 0 1.4.3 2.7 1 3.9z"/>' +
+      '<path fill="#c6d8e6" d="M2.1 23.9c-.2-1.8.2-3.4 1.2-4.9 2.1.3 4 1.1 5.7 2.4.9.7 1.7 1.5 2.4 2.5z"/>' +
+      '<path fill="none" stroke="#cfe2f0" stroke-width="1.7" stroke-linecap="round" opacity=".85" d="M8.4 13.4c-.7-2.3-.1-4.3 1.7-5.9"/>' +
+      '<circle cx="6.2" cy="19.6" r="1" fill="#16222c"/>'
   };
 
   function pickSighting() {
@@ -2796,7 +2863,7 @@ input[type=range]::-moz-range-thumb {
       ? (12 + Math.random() * 22) + '%'
       : (56 + Math.random() * 20) + '%';
     b.style.setProperty('--drift', (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 26) + 'px');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
                   SIGHT_ICONS[kind.id] + '</svg>';
 
     var entry = { el: b, kind: kind, timer: 0 };
