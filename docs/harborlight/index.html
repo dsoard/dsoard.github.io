@@ -2122,9 +2122,24 @@ input[type=range]::-moz-range-thumb {
     if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
     if (opts.headers) for (var h in opts.headers) headers[h] = opts.headers[h];
 
+    /* keepalive, on every request rather than only the one that needs
+       it. The save fired from `pagehide` is the reason: a plain fetch
+       started as the tab goes is cancelled with the document, so a
+       change made in the last few seconds before a close was being
+       dropped silently. keepalive asks the browser to finish the
+       request after the page is gone.
+
+       Unconditional because the alternative is an option the close
+       path has to remember to pass, and the cost is nil: the cap is
+       64 KB of in-flight keepalive body, and the biggest thing sent
+       here -- a save whose 60-entry log is full of the longest lines
+       the game writes -- measures under 7 KB. tests/saving.js asserts
+       that margin, because the log cap is the only thing holding it.
+       Browsers without keepalive ignore the key. */
     return fetch(CONFIG.url.replace(/\/+$/, '') + path, {
       method: method,
       headers: headers,
+      keepalive: true,
       body: body === undefined || body === null ? undefined : JSON.stringify(body)
     }).then(function (res) {
       return res.text().then(function (text) {
