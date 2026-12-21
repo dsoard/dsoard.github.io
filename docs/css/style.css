@@ -1334,3 +1334,23 @@ footer .footer-support:focus-visible {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
+
+/* ---- Policy pages (plain long-form text) ---- */
+
+.policy { max-width: 760px; }
+.policy h2 {
+  margin: 40px 0 10px;
+  font-size: 22px;
+  letter-spacing: -.02em;
+}
+.policy h2:first-child { margin-top: 0; }
+.policy p,
+.policy li {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.policy ul { padding-left: 20px; }
+.policy li { margin-bottom: 8px; }
+.policy strong { color: var(--text); }
+.policy a { color: var(--accent); }
