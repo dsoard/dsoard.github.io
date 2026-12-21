@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- viewport-fit=cover lets the page paint under the notch and the
+     home indicator, which is what makes the safe-area insets in
+     game.css mean anything: without it iOS letterboxes the page
+     inside the safe area and every inset reads zero. Zoom is left
+     alone deliberately -- pinching out of a cramped landscape
+     layout is somebody's way of reading it. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Harborlight — send a boat out, watch the catch build, and decide when to call her home.">
 <meta name="author" content="David Soard">
 <meta name="copyright" content="Copyright (c) 2026 David Soard. All rights reserved.">
@@ -31,6 +37,19 @@
   --mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
   --radius: 14px;
   --rail: 46px;
+
+  /* The notch, the home indicator and the rounded corners, as four
+     numbers. Zero in a browser, so every calc() below is the same
+     arithmetic on both shells rather than a second set of rules.
+
+     All four and not just the top, because landscape is the case that
+     catches people out: turn the phone and the notch is down one side
+     and the home indicator up the other, so a layout that only padded
+     the top loses its left-hand column to the cutout. */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
 }
 
 * { box-sizing: border-box; }
@@ -45,6 +64,11 @@
 body {
   margin: 0;
   min-height: 100vh;
+  /* The second declaration wins where it is understood and is ignored
+     where it is not. 100vh on iOS is the viewport with the browser
+     chrome hidden, so a page sized to it is always a little taller
+     than the screen; dvh tracks the chrome as it comes and goes. */
+  min-height: 100dvh;
   font-family: var(--font);
   background:
     radial-gradient(1200px 600px at 50% -10%, #10222f 0%, transparent 60%),
@@ -65,7 +89,8 @@ input { font-family: inherit; }
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 16px clamp(16px, 4vw, 40px);
+  padding: calc(16px + var(--sat)) calc(clamp(16px, 4vw, 40px) + var(--sar))
+           16px calc(clamp(16px, 4vw, 40px) + var(--sal));
   border-bottom: 1px solid var(--line);
   background: rgba(6,10,15,.7);
   backdrop-filter: blur(14px);
@@ -158,7 +183,11 @@ input { font-family: inherit; }
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 20px;
+  /* Fixed to all four edges, so it is the one thing that needs all
+     four insets: without them a dialog centres itself behind the notch
+     in landscape and its close button sits under the cutout. */
+  padding: calc(20px + var(--sat)) calc(20px + var(--sar))
+           calc(20px + var(--sab)) calc(20px + var(--sal));
   background: rgba(3, 6, 10, .72);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -238,6 +267,50 @@ input { font-family: inherit; }
   text-underline-offset: 3px;
 }
 .linky:hover { color: var(--accent); }
+
+/* The one link in the game that destroys something. Muted until it is
+   hovered rather than red from the start: sitting permanently red next
+   to Sign out, it reads as a warning about Sign out. */
+.linky.is-bad:hover { color: var(--danger); }
+
+/* Revealed only once Delete account has been pressed, which is why it
+   can afford to be loud -- nobody arrives here without having asked. */
+.danger-zone {
+  margin-top: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(239, 91, 91, .4);
+  border-radius: 10px;
+  background: rgba(239, 91, 91, .07);
+}
+
+.sheet-warn {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.sheet-warn strong { color: var(--danger); }
+
+/* Shaped like .primary so the hand knows it is the button that acts,
+   coloured like nothing else in the game so the eye knows which one. */
+.danger {
+  width: 100%;
+  padding: 13px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #2c0808;
+  background: linear-gradient(180deg, #ff8b7a, var(--danger));
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: filter .15s ease, opacity .15s ease;
+}
+.danger:hover:not(:disabled) { filter: brightness(1.08); }
+.danger:disabled { opacity: .4; cursor: default; }
 
 /* Standing sits beside the bank because they are the two things that decide
    what the shipyard will sell you. The meter is the rank's own progress, not
@@ -372,7 +445,8 @@ input { font-family: inherit; }
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(260px, 340px);
   gap: 18px;
   align-items: start;
-  padding: 18px clamp(14px, 3vw, 32px);
+  padding: 18px calc(clamp(14px, 3vw, 32px) + var(--sar))
+           18px calc(clamp(14px, 3vw, 32px) + var(--sal));
   max-width: 1500px;
   margin: 0 auto;
 }
@@ -955,7 +1029,9 @@ input[type=range]::-moz-range-thumb {
 .stage-hud .action-btn { pointer-events: auto; }
 
 @media (max-width: 560px) {
-  .topbar { gap: 10px; padding: 12px clamp(12px, 4vw, 40px); }
+  .topbar { gap: 10px;
+            padding: calc(12px + var(--sat)) calc(clamp(12px, 4vw, 40px) + var(--sar))
+                     12px calc(clamp(12px, 4vw, 40px) + var(--sal)); }
   /* Takes the whole second line rather than being sized to the space left
      beside the brand on the first — otherwise the row is narrower than its
      own contents and the mute button drops to a third line. */
@@ -1239,7 +1315,8 @@ input[type=range]::-moz-range-thumb {
 .howto {
   max-width: 1500px;
   margin: 0 auto;
-  padding: 0 clamp(14px, 3vw, 32px) 8px;
+  padding: 0 calc(clamp(14px, 3vw, 32px) + var(--sar)) 8px
+             calc(clamp(14px, 3vw, 32px) + var(--sal));
 }
 
 .howto summary {
@@ -1304,7 +1381,8 @@ input[type=range]::-moz-range-thumb {
   flex-wrap: wrap;
   max-width: 1500px;
   margin: 0 auto;
-  padding: 22px clamp(14px, 3vw, 32px) 40px;
+  padding: 22px calc(clamp(14px, 3vw, 32px) + var(--sar))
+           calc(40px + var(--sab)) calc(clamp(14px, 3vw, 32px) + var(--sal));
   font-size: 11.5px;
   color: var(--muted);
   border-top: 1px solid var(--line);
@@ -1365,7 +1443,8 @@ input[type=range]::-moz-range-thumb {
   #sea { height: 280px; }
   .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bank strong { font-size: 19px; }
-  .topbar { padding: 12px 16px; }
+  .topbar { padding: calc(12px + var(--sat)) calc(16px + var(--sar))
+                     12px calc(16px + var(--sal)); }
 }
 
 
@@ -1491,6 +1570,38 @@ input[type=range]::-moz-range-thumb {
 
 /* The rank title is the first thing to go when there is no room for it;
    the position, the name and the score are the board. */
+/* A phone on its side. The width breakpoints above see 844px and lay
+   the page out as if there were room, but the viewport is only about
+   400px tall, so a stage sized in fixed pixels fills the screen on its
+   own and pushes the action button, the readouts and the danger bar off
+   the bottom. Height is the thing that is short here, so height is what
+   this asks about.
+
+   The px height is there for anything that does not understand dvh and
+   is overridden where it does; dvh rather than vh because the toolbar
+   on iOS comes and goes and vh pretends it never does. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #sea { height: 190px; height: 44dvh; min-height: 140px; }
+  .grid { padding-top: 10px; padding-bottom: 10px; gap: 12px; }
+  .stage { gap: 10px; }
+  .readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* The header is wide enough here not to wrap, so it should not be
+     paying for three rows' worth of padding out of a viewport that is
+     400px tall altogether. */
+  .topbar {
+    gap: 10px;
+    padding-top: calc(8px + var(--sat));
+    padding-bottom: 8px;
+  }
+
+  /* The same reason it goes on a narrow phone: the action bar on the
+     water says it in more words -- "Set sail", "Call her back",
+     "Sailing home" -- so the pill is a second header row spent saying
+     it again, and height is the thing in short supply. */
+  .topbar .status-pill { display: none; }
+}
+
 @media (max-width: 460px) {
   .board-row { grid-template-columns: 1.6rem minmax(0, 1fr) auto; }
   .board-rank { display: none; }
@@ -1672,6 +1783,21 @@ input[type=range]::-moz-range-thumb {
   }
 }
 </style>
+<!-- Which shell is this page running in: 'web' on davidsoard.com, 'ios'
+     inside the Capacitor app. Settled here rather than inside either
+     script, because cloud.js and game.js both read it, neither should
+     have to work it out for itself, and the answer has to exist before
+     they run. Not deferred, for the same reason.
+
+     The iOS build rewrites the literal below. The Capacitor check
+     behind it is belt and braces for a build that somehow ships
+     without that rewrite: the bridge is injected ahead of page
+     scripts, so by the time this line runs the answer is knowable
+     either way. -->
+<script>
+window.HARBORLIGHT_PLATFORM = 'web';
+if (window.Capacitor) window.HARBORLIGHT_PLATFORM = 'ios';
+</script>
 <!-- Order matters: cloud.js publishes window.HarborlightCloud, which
      game.js looks for at boot. Both deferred, so order is preserved. -->
 
@@ -1860,7 +1986,7 @@ input[type=range]::-moz-range-thumb {
     </div>
 
     <div class="sheet-body" id="account-out" hidden>
-      <p class="sheet-note">Sign in and your berth, your standing and your gear follow you to any browser. Without an account the game still works &mdash; it just lives in this one.</p>
+      <p class="sheet-note">Sign in and your berth, your standing and your gear follow you anywhere you play &mdash; <span data-needs="webOnly">any browser</span><span data-needs="native">any device, and the game on the web</span>. Without an account the game still works; it just lives where you are now.</p>
       <form id="account-form" autocomplete="on">
         <label class="field-label" for="account-email">Email</label>
         <input type="email" id="account-email" name="email" autocomplete="username" required>
@@ -1892,12 +2018,35 @@ input[type=range]::-moz-range-thumb {
       <button class="primary sheet-go" id="account-sync-now">Save to my account now</button>
       <div class="sheet-links">
         <button class="linky" id="account-signout">Sign out</button>
+        <button class="linky is-bad" id="account-delete">Delete account</button>
+      </div>
+
+      <!-- Two steps on purpose. This is the one control in the game
+           that destroys something no amount of playing can get back,
+           and it sits beside Sign out, which is the control people
+           actually mean. The warning is not shown until it has been
+           asked for, and the button that does it says what it does. -->
+      <div class="danger-zone" id="account-delete-ask" hidden>
+        <p class="sheet-warn"><strong>This cannot be undone.</strong>
+          Closing your account erases your berth everywhere it exists<span data-needs="webOnly"> &mdash;
+          every browser you have ever signed in from</span><span data-needs="native"> &mdash; on this
+          device and on the website, which are the same account</span>. Your bank, standing,
+          shipyard, charters and colours go, your name comes off the harbor register,
+          and anything bought with real money goes with it: funds already delivered
+          and the Captain&rsquo;s Logbook alike. A new account starts from nothing.</p>
+        <p class="sheet-warn">The game keeps working here. It starts again at the
+          dock, saving to this device alone.</p>
+        <p class="sheet-msg" id="account-delete-msg" hidden></p>
+        <button class="danger sheet-go" id="account-delete-go">Yes, close my account</button>
+        <div class="sheet-links">
+          <button class="linky" id="account-delete-cancel">Keep my account</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="sheet" id="register-sheet" hidden>
+<div class="sheet" id="register-sheet" data-needs="register" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="register-title">
     <div class="sheet-head">
       <h2 id="register-title">The harbor register</h2>
@@ -1956,10 +2105,10 @@ input[type=range]::-moz-range-thumb {
     <p>You start with three calls a voyage and five seconds between them. A ship's bosun from the shipyard raises both, and gets a better result out of every order besides. Spending calls beats hoarding them, and spending them at the right moment beats spending them early.</p>
     <p><strong>Keep a watch.</strong> Things cross the water while she is working &mdash; a gull, porpoises running alongside, a crate of stores adrift, and now and then a whale. Tap one before it goes and it pays. Every one of them is good and none of them is a trick, so missing one costs you nothing you had. Most add to the catch, which means they ride home with her and go down with her too; a crate of stores goes on the chandler’s shelf as a provision, and a chart found in a bottle earns a finder’s fee the harbor office pays on the spot. What one is worth scales with the ground you are on, so a gull is worth as much notice on a night cargo run as it is on your first morning out.</p>
     <p><strong>Call it home.</strong> Recalling stops the catch growing and banks what she has. The sail home is safe &mdash; the decision is the whole game.</p>
-    <p><strong>The chandler sells two things.</strong> Provisions are paid for out of your bank, with money you earned at sea. Below them are funds bought with real money, which is how you support the game if you want to &mdash; they are in-game funds only, carry no cash value, and nothing you can buy is needed to finish anything. A purchase is tied to your account rather than this browser, so you need to be signed in, and it is delivered the next time the game can reach the harbor office.</p>
-    <p><strong>Put your name up if you like.</strong> The harbor register ranks skippers by standing, and the button in the header opens it. Reading it needs nothing; appearing on it needs an account and a name you choose, and you can take your name off again whenever you want. Your standing is posted when a voyage ends &mdash; nothing else about you is, and the name is the only thing other people see, so do not make it your email address.</p>
+    <p><strong>The chandler.</strong> Provisions are paid for out of your bank, with money you earned at sea.<span data-needs="realMoney"> Below them are funds bought with real money, which is how you support the game if you want to &mdash; they are in-game funds only, carry no cash value, and nothing you can buy is needed to finish anything. A purchase is tied to your account rather than to where you are playing, so you need to be signed in, and it is delivered the next time the game can reach the harbor office.</span></p>
+    <p data-needs="register"><strong>Put your name up if you like.</strong> The harbor register ranks skippers by standing, and the button in the header opens it. Reading it needs nothing; appearing on it needs an account and a name you choose, and you can take your name off again whenever you want. Your standing is posted when a voyage ends &mdash; nothing else about you is, and the name is the only thing other people see, so do not make it your email address.</p>
     <p><strong>Spend on the shipyard.</strong> Everything in it costs money <em>and</em> a rank. Hulls and storm glasses cut risk, sonar fills the hold faster, a larger hold raises the load line, a ship's bosun gets you more out of the crew, and a salvage locker keeps part of the catch afloat when the worst happens &mdash; as long as she is under her marks when she goes.</p>
-    <p><strong>Keep your berth.</strong> Without an account the game lives in this browser alone &mdash; clear your site data and the harbor forgets you. Sign in from the header and your bank, standing, gear and charters follow you to any browser, saving in the background every few seconds. The dot on the button is green when your account has your progress and red when it could not reach it. Forgotten passwords are handled by email: the link brings you back here with a box to set a new one.</p>
+    <p><strong>Keep your berth.</strong> <span data-needs="webOnly">Without an account the game lives in this browser alone &mdash; clear your site data and the harbor forgets you. Sign in from the header and your bank, standing, gear and charters follow you to any browser, saving in the background every few seconds.</span><span data-needs="native">Without an account the game lives on this device alone &mdash; delete the app and the harbor forgets you. Sign in from the header and your bank, standing, gear and charters follow you to any device, and to the game on the web, saving in the background every few seconds.</span> The dot on the button is green when your account has your progress and red when it could not reach it. Forgotten passwords are handled by email<span data-needs="webOnly">: the link brings you back here with a box to set a new one</span><span data-needs="native">: the link opens the game on the web, where you set the new password, and it works here straight away</span>. The ledger is also where you close the account, which erases it everywhere &mdash; it tells you exactly what goes before it asks you to confirm.</p>
     <p><strong>A stipend a day.</strong> The harbor pays out $100 once every twenty-four hours, waiting in the header whenever it is due. Run out of both provisions and funds and it is your way back.</p>
     <p><strong>Charter new grounds.</strong> Fishing is only the start. Trawling, salvage diving, and night cargo runs each rewrite the risk-and-reward curve &mdash; and a full hold is worth far more out there.</p>
     <p><strong>Listen to her.</strong> A sonar ping marks the time she is working, and it quickens and rises as the odds turn against you &mdash; you can judge the danger with your eyes shut. The speaker button in the header silences everything.</p>
@@ -2017,8 +2166,22 @@ input[type=range]::-moz-range-thumb {
     // Security, which the page cannot opt out of. The secret key
     // (sb_secret_… , formerly service_role) bypasses RLS and must never
     // appear here.
-    key: 'sb_publishable_-2rOd2yp1a59NQjXRzk-ow_RmlYZ5WK'
+    key: 'sb_publishable_-2rOd2yp1a59NQjXRzk-ow_RmlYZ5WK',
+
+    /* Where a mailed link should land. Always the website, on both
+       shells: inside the app the page's own address is
+       capacitor://localhost, which Supabase will not redirect to and
+       could not be added to the allow-list if it would. One entry on
+       that list, one place a reset link ever lands, and the app shares
+       its accounts with the site anyway. Empty falls back to this
+       page, which is what local development wants. */
+    site: 'https://davidsoard.com/harborlight/'
   };
+
+  /* Settled in the page head, ahead of this file. game.js reads the
+     same global and turns it into named capabilities; the only thing
+     the transport cares about is that an app is not a browser tab. */
+  var NATIVE = window.HARBORLIGHT_PLATFORM === 'ios';
 
   var SESSION_KEY = 'harborlight.session.v1';
   var ROW_LIMIT   = 'saves';
@@ -2132,17 +2295,23 @@ input[type=range]::-moz-range-thumb {
        dropped silently. keepalive asks the browser to finish the
        request after the page is gone.
 
-       Unconditional because the alternative is an option the close
-       path has to remember to pass, and the cost is nil: the cap is
-       64 KB of in-flight keepalive body, and the biggest thing sent
+       Unconditional on the web because the alternative is an option the
+       close path has to remember to pass, and the cost is nil: the cap
+       is 64 KB of in-flight keepalive body, and the biggest thing sent
        here -- a save whose 60-entry log is full of the longest lines
        the game writes -- measures under 7 KB. tests/saving.js asserts
        that margin, because the log cap is the only thing holding it.
-       Browsers without keepalive ignore the key. */
+       Browsers without keepalive ignore the key.
+
+       Off in the app, where there is no tab to close: iOS suspends the
+       WebView instead of tearing it down, so the request outlives the
+       event that fired it without being asked to, and a keepalive
+       request there is a request the system is entitled to treat
+       differently for no benefit we need. */
     return fetch(CONFIG.url.replace(/\/+$/, '') + path, {
       method: method,
       headers: headers,
-      keepalive: true,
+      keepalive: !NATIVE,
       body: body === undefined || body === null ? undefined : JSON.stringify(body)
     }).then(function (res) {
       return res.text().then(function (text) {
@@ -2186,7 +2355,13 @@ input[type=range]::-moz-range-thumb {
   /* ---------------- Accounts ---------------- */
 
   function signUp(email, password) {
-    return api('POST', '/auth/v1/signup', { email: email, password: password }, { anon: true })
+    /* The confirmation mail needs somewhere to send them as much as a
+       reset mail does, and it was being sent with no target at all --
+       which lands on whatever Site URL the project happens to be set
+       to. GoTrue reads this one off the query string rather than the
+       body. */
+    return api('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(linkTarget()),
+               { email: email, password: password }, { anon: true })
       .then(function (body) {
         // With email confirmation on, signup returns a user but no
         // session. That is success, and the caller has to say so
@@ -2220,13 +2395,18 @@ input[type=range]::-moz-range-thumb {
                { email: email, redirect_to: redirectTo || linkTarget() }, { anon: true });
   }
 
-  /* Where a mailed link should land: this page, without whatever hash or
-     query happened to be on it when the mail was asked for. Sending
-     location.href meant the redirect could carry back the fragment of a
-     previous recovery, and Supabase matches redirect_to against an
-     allow-list, so the tidier the URL the likelier it matches. */
+  /* Where a mailed link should land: the website, configured above, on
+     both shells. Falls back to this page, without whatever hash or
+     query happened to be on it when the mail was asked for -- sending
+     location.href meant the redirect could carry back the fragment of
+     a previous recovery, and Supabase matches redirect_to against an
+     allow-list, so the tidier the URL the likelier it matches.
+
+     The fallback is what local development gets, since no mail sent
+     from a project allow-list can usefully come back to 127.0.0.1
+     anyway. */
   function linkTarget() {
-    return location.origin + location.pathname;
+    return CONFIG.site || (location.origin + location.pathname);
   }
 
   function updatePassword(password) {
@@ -2414,6 +2594,29 @@ input[type=range]::-moz-range-thumb {
       .then(function (rows) { return rows || []; });
   }
 
+  /* ---------------- Closing the account ----------------
+     Erasing the account itself, which nothing the browser is allowed to
+     do can accomplish: deleting a row in auth.users needs the service
+     key, and the service key lives only inside the Edge Function. So
+     the page presents its own token and the function works out whose it
+     is; there is no user id in the request, and nothing the page could
+     put in one would make it delete somebody else's.
+
+     The three tables cascade from auth.users, so this takes the save,
+     the register row and the purchase history with it -- on every
+     browser and on the app, because there is only ever one of each. */
+  function deleteAccount() {
+    if (!session) return Promise.reject(new Error('Not signed in.'));
+    return authed('POST', '/functions/v1/delete-account')
+      .then(function (body) {
+        /* The session died with the user row. Clear it here rather than
+           leave a token whose next use would 401 and read to the player
+           as "something went wrong" after they were told it worked. */
+        storeSession(null);
+        return body;
+      });
+  }
+
   /* Leaving is the other half of opting in: the row goes, and with it
      the name, which somebody else may then take. */
   function leaveBoard() {
@@ -2455,6 +2658,7 @@ input[type=range]::-moz-range-thumb {
     pushScore: pushScore,
     leaveBoard: leaveBoard,
     claimPurchases: claimPurchases,
+    deleteAccount: deleteAccount,
     // Exposed so the page can be pointed at a project without editing
     // this file — used by the deploy step and by local testing.
     configure: function (url, key) { CONFIG.url = url || ''; CONFIG.key = key || ''; emit(); }
@@ -2478,6 +2682,75 @@ input[type=range]::-moz-range-thumb {
 
 (function () {
   'use strict';
+
+  /* ---------------- Which shell ----------------
+     The page head settles whether this is the website or the iPhone
+     app before either script runs; this reads the answer once.
+
+     What the rest of the file asks is never "am I on iOS?" but "can I
+     sell through Stripe?", "is there a register?" — the question that
+     actually bears on the call site, and the one that stays correct
+     when a second native platform turns up. A platform check scattered
+     through three thousand lines is how a shell ends up half ported.
+     --------------------------------------------- */
+
+  var PLATFORM = window.HARBORLIGHT_PLATFORM === 'ios' ? 'ios' : 'web';
+
+  var CAN = {
+    /* Stripe is the website's till. Apple requires in-app purchase for
+       anything spent inside the app, so on iOS the Stripe store is not
+       merely hidden: its links are stripped from the build, and buying
+       goes through the purchase provider below. */
+    stripeStore: PLATFORM === 'web',
+
+    /* The harbor register is out of the iPhone 1.0. Hidden AND
+       skipped: a hidden button whose code still posts standings every
+       voyage is a feature that shipped without anyone deciding to. */
+    register: PLATFORM === 'web',
+
+    /* Whether this shell has a real-money section at all. Not the
+       same question as whether the till is open: closed is a state a
+       fitted till can be in, and the website sits in it whenever a
+       payment link is missing. iOS has no till yet, so the section
+       does not appear -- a greyed-out shelf under a "not open yet"
+       line reads as a shop about to open, and nothing is about to
+       open until Apple in-app purchase is wired. Flipping this to
+       true is half of turning that on; the other half is
+       PROVIDERS.appstore below. */
+    realMoney: PLATFORM === 'web',
+
+    /* Things that only mean anything on a page served from a domain:
+       the return from a hosted checkout, a link off to the rest of the
+       site, wording that says "this browser". */
+    webOnly: PLATFORM === 'web',
+
+    /* The inverse, for the handful of places the app needs wording of
+       its own rather than merely less of the website's. */
+    native: PLATFORM !== 'web'
+  };
+
+  /* Hide whatever this shell cannot do. Each element declares what it
+     needs next to itself in the markup rather than being listed here,
+     so a new panel or paragraph carries its own requirement and cannot
+     be forgotten in a file this long. An unknown name is a typo that
+     would silently leave something on screen in a build meant to hide
+     it, so it is said out loud. */
+  /* What to call the place a save lives when there is no account. Every
+     sentence about that says "browser" on the web and has to say
+     "device" in the app, and there are half a dozen of them -- spread
+     across sign-in, sign-out, the store, the footer and a confirm()
+     dialog. One function rather than six ternaries, because six is how
+     many chances there are to miss one. */
+  function shellName() { return CAN.native ? 'device' : 'browser'; }
+
+  function applyCapabilities() {
+    var nodes = document.querySelectorAll('[data-needs]');
+    for (var i = 0; i < nodes.length; i++) {
+      var need = nodes[i].getAttribute('data-needs');
+      if (!(need in CAN)) { console.error('unknown capability: ' + need); continue; }
+      if (!CAN[need]) nodes[i].hidden = true;
+    }
+  }
 
   /* ------------------------------------------------------
      Balance constants
@@ -3287,6 +3560,12 @@ input[type=range]::-moz-range-thumb {
   }
 
   function pushScore() {
+    /* No register on this shell: nothing to post to, and the flag is
+       cleared so the tick stops asking. Gated here rather than at the
+       three places that raise it -- those sit in scoring, in livery and
+       in settlement, a fourth will appear, and one of them being missed
+       is how a hidden feature keeps talking to the network. */
+    if (!CAN.register) { scorePending = false; return Promise.resolve(); }
     if (!signedIn() || !state.harborName || scoreBusy) return Promise.resolve();
     scoreBusy = true;
     scorePending = false;
@@ -3355,7 +3634,8 @@ input[type=range]::-moz-range-thumb {
         // Nothing stored yet: this browser's progress becomes the
         // account's starting point.
         return pushSave().then(function () {
-          logMsg('Signed in as ' + cloud().user().email + '. This browser\'s progress is now on your account.', 'info');
+          logMsg('Signed in as ' + cloud().user().email + '. This ' + shellName() +
+                 '\'s progress is now on your account.', 'info');
         });
       }
       var here = progressOf(state);
@@ -3582,6 +3862,8 @@ input[type=range]::-moz-range-thumb {
      'account-sync', 'account-msg-in', 'account-sync-now', 'account-signout',
      'account-new', 'account-new-form', 'account-new-pass', 'account-new-msg',
      'account-new-go', 'account-new-who',
+     'account-delete', 'account-delete-ask', 'account-delete-msg',
+     'account-delete-go', 'account-delete-cancel',
      'livery-list', 'save-where', 'sightings',
      'register-btn', 'register-sheet', 'register-close', 'board-list', 'board-empty',
      'board-msg', 'board-anon', 'board-form', 'board-name', 'board-form-msg',
@@ -3886,7 +4168,88 @@ input[type=range]::-moz-range-thumb {
     return typeof url === 'string' && url.indexOf('https://') === 0 ? url : null;
   }
 
-  var PROVIDER = 'stripe';   // 'none' | 'appstore' | 'play' | 'stripe'
+  /* ---------------- Who takes the money ----------------
+     The website sells through Stripe; the iPhone app has to sell
+     through Apple in-app purchase, because Apple requires it for
+     anything spent inside the app. Neither is a variation on the other
+     -- one is a redirect to a hosted page, the other a native
+     transaction with no page to redirect to -- so the store asks a
+     provider four things and knows nothing else about it:
+
+       open()     is there a till, and is it staffed?
+       note()     the line under the section heading when it is
+       shut()     the line under it when it is not
+       buy(pack)  take the money for this pack
+
+     buy() returns nothing and reports through setStoreMsg: on one
+     provider it navigates the page away and never returns, on the
+     other it will hand back to a native callback much later. There is
+     no shared return value worth pretending to.
+     --------------------------------------------- */
+
+  var PROVIDERS = {
+    stripe: {
+      open: function () {
+        for (var k in PACK_LINKS) if (!packLink(k)) return false;
+        return true;
+      },
+      note: function () { return 'Bought with real money. In-game funds only — no cash value.'; },
+      shut: function () {
+        return '<strong>Not open yet.</strong> ' +
+               'Nothing below charges anything, and no button grants funds.';
+      },
+      buy: function (pack) {
+        var url = packLink(pack.id);
+        if (!url) { setStoreMsg('That pack is not on sale.'); return; }
+
+        /* client_reference_id is how the webhook learns whose account
+           to credit. It is not a secret and not a password: it says
+           who, and Stripe says what was paid. Nothing the browser puts
+           here can change the amount charged. */
+        var sep = url.indexOf('?') >= 0 ? '&' : '?';
+        setStoreMsg('Taking you to Stripe…');
+        save();
+        window.location.href = url + sep + 'client_reference_id=' +
+          encodeURIComponent(cloud().user().id);
+      }
+    },
+
+    appstore: {
+      /* Apple in-app purchase plugs in here. Until it does there is
+         no till at all: CAN.realMoney is false on iOS, so the
+         real-money section never renders -- no shelf, no prices, no
+         buttons. A build that offers a pack it cannot sell is a
+         review rejection as well as a lie, and greying one out under
+         a "not open yet" line still tells the player a shop is on its
+         way when none is.
+
+         shut() is not dead code for that. Turning in-app purchase on
+         flips CAN.realMoney, and the section then needs a closed
+         state to sit in while the native layer is still fetching its
+         products, or when it comes back with none.
+
+         What goes in open() is whether the native layer reported its
+         products, and in buy() the call that starts the transaction.
+         The grant does not belong here either way: a purchase is
+         credited by the server against an account, the same as a
+         Stripe one, so the receipt goes up for validation and the
+         funds come back down through claimPurchases like everything
+         else. Nothing in the page ever grants itself money. */
+      open: function () { return false; },
+      note: function () { return 'Bought through the App Store. In-game funds only — no cash value.'; },
+      shut: function () {
+        return '<strong>Not open yet.</strong> ' +
+               'Purchases are coming to the App Store; nothing below charges anything.';
+      },
+      buy: function () {
+        setStoreMsg('Purchases are not open in the app yet — nothing was charged.');
+      }
+    }
+  };
+
+  var PROVIDER = CAN.stripeStore ? 'stripe' : 'appstore';
+
+  function provider() { return PROVIDERS[PROVIDER] || null; }
 
   /* Selling funds is fine here: nothing is ever wagered, so these buy
      provisions and upgrades rather than bankrolling a bet. */
@@ -3899,13 +4262,12 @@ input[type=range]::-moz-range-thumb {
 
 
 
-  /* Open only when there is somewhere to send the buyer AND somebody to
-     send: a purchase is tied to an account, so there is no such thing as
-     buying while signed out. */
+  /* Open only when there is a till AND somebody to sell to: a purchase
+     is tied to an account, so there is no such thing as buying while
+     signed out. */
   function storeAvailable() {
-    if (PROVIDER !== 'stripe') return false;
-    for (var k in PACK_LINKS) if (!packLink(k)) return false;
-    return true;
+    var p = provider();
+    return !!(CAN.realMoney && p && p.open());
   }
 
   var storeMsg = '';
@@ -3927,21 +4289,14 @@ input[type=range]::-moz-range-thumb {
       /* Not a policy, a mechanism: a purchase is recorded against an
          account id, and without one there is nothing to record it
          against and no way to give it back if it goes astray. */
-      setStoreMsg('Sign in from the ledger first — a purchase is tied to your account, not this browser.');
+      setStoreMsg('Sign in from the ledger first — a purchase is tied to your account, ' +
+                  'not this ' + shellName() + '.');
       return;
     }
-    var url = packLink(id);
-    if (!url) { setStoreMsg('That pack is not on sale.'); return; }
-
-    /* client_reference_id is how the webhook learns whose account to
-       credit. It is not a secret and not a password: it says who, and
-       Stripe says what was paid. Nothing the browser puts here can
-       change the amount charged. */
-    var sep = url.indexOf('?') >= 0 ? '&' : '?';
-    setStoreMsg('Taking you to Stripe…');
-    save();
-    window.location.href = url + sep + 'client_reference_id=' +
-      encodeURIComponent(cloud().user().id);
+    var pack = null;
+    for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) pack = PACKS[i];
+    if (!pack) { setStoreMsg('That pack is not on sale.'); return; }
+    provider().buy(pack);
   }
 
   /* ---------------- Collecting what was paid for ---------------- */
@@ -4016,7 +4371,10 @@ input[type=range]::-moz-range-thumb {
 
   function collectAnythingOwed() {
     if (collectInFlight) return collectInFlight;
-    var work = returnedFromCheckout() ? collectAfterCheckout() : collectPurchases();
+    /* A return from checkout is a website thing: the app never leaves
+       for a hosted page, so there is no ?paid=1 to read and nothing to
+       wait around for. */
+    var work = (CAN.webOnly && returnedFromCheckout()) ? collectAfterCheckout() : collectPurchases();
     collectInFlight = Promise.resolve(work).then(
       function (n) { collectInFlight = null; return n; },
       function ()  { collectInFlight = null; }
@@ -4139,31 +4497,36 @@ input[type=range]::-moz-range-thumb {
                     (afford ? 'Buy' : 'Short') + '</button>' +
                 '</div>';
       }
+    }
+
+    /* Everything below is the real-money half, and a shell without a
+       till does not get a shelf for it. */
+    if (CAN.realMoney) {
+      /* Both wordings come from the provider. "ship with the mobile
+         release" once promised something that never existed; the rule
+         since is that the copy says only what is true of the till that
+         is actually fitted, which is also why it is the till's to
+         write. Closed is a supported state -- the website falls into
+         it whenever a payment link goes missing -- and reads as one. */
+      var p = provider();
       html += '<div class="store-section">Real money</div>';
+      html += '<div class="store-state' + (open ? '' : ' is-closed') + '">' +
+        (open ? p.note() : p.shut()) +
+        '</div>';
+
+      for (var i = 0; i < PACKS.length; i++) {
+        var pk = PACKS[i];
+        html += '<div class="pack" data-pack="' + pk.id + '">' +
+                  '<div class="pack-head">' +
+                    '<span class="pack-name">' + pk.name + '</span>' +
+                    (pk.tag ? '<span class="pack-tag">' + pk.tag + '</span>' : '') +
+                  '</div>' +
+                  '<div class="pack-coins">' + pk.detail + '</div>' +
+                  '<button class="pack-buy"' + (open ? '' : ' disabled') + '>' + pk.price + '</button>' +
+                '</div>';
+      }
     }
 
-    html += '<div class="store-state' + (open ? '' : ' is-closed') + '">' +
-      /* "ship with the mobile release" promised something that never
-         existed: they shipped here, on the web. The closed wording now
-         says only what is true of being closed, which is all it needs
-         to say and all it can promise. */
-      (open ? 'Bought with real money. In-game funds only — no cash value.'
-            : '<strong>Not open yet.</strong> ' +
-              'Nothing below charges anything, and no button grants funds.') +
-      '</div>';
-
-    var list = PACKS;
-    for (var i = 0; i < list.length; i++) {
-      var pk = list[i];
-      html += '<div class="pack" data-pack="' + pk.id + '">' +
-                '<div class="pack-head">' +
-                  '<span class="pack-name">' + pk.name + '</span>' +
-                  (pk.tag ? '<span class="pack-tag">' + pk.tag + '</span>' : '') +
-                '</div>' +
-                '<div class="pack-coins">' + pk.detail + '</div>' +
-                '<button class="pack-buy"' + (open ? '' : ' disabled') + '>' + pk.price + '</button>' +
-              '</div>';
-    }
     html += '<p class="store-msg" id="store-msg">' + storeMsg + '</p>';
     el['store-list'].innerHTML = html;
   }
@@ -4966,7 +5329,7 @@ input[type=range]::-moz-range-thumb {
     if (!n) return;
     n.textContent = signedIn()
       ? 'Progress saves to your account.'
-      : 'Progress saves to this browser.';
+      : 'Progress saves to this ' + shellName() + '.';
   }
 
   function renderAccount() {
@@ -4974,15 +5337,16 @@ input[type=range]::-moz-range-thumb {
     renderSaveWhere();
     el['account-btn'].hidden = !c;
     /* No backend configured means no register to read, so the button
-       that opens it goes too. Unlike the account button this one is not
-       conditional on being signed in: anyone may read the register. */
-    el['register-btn'].hidden = !c;
+       that opens it goes too, as does a shell that has no register at
+       all. Unlike the account button this one is not conditional on
+       being signed in: anyone may read the register. */
+    el['register-btn'].hidden = !c || !CAN.register;
     if (!c) return;
 
     var user = c.user();
     el['account-btn'].classList.toggle('is-in', !!user);
     el['account-btn'].setAttribute('aria-label',
-      user ? 'Account — signed in as ' + user.email : 'Sign in to save across browsers');
+      user ? 'Account — signed in as ' + user.email : 'Sign in to keep your progress anywhere');
     el['account-dot'].className = 'account-dot is-' + (user ? cloudStatus : 'off');
 
     el['account-out'].hidden = !!user || resetting;
@@ -5008,6 +5372,11 @@ input[type=range]::-moz-range-thumb {
     el['account-sheet'].hidden = false;
     accountMsg('account-msg', '');
     accountMsg('account-msg-in', '');
+    /* Folded away again on every open. Left showing, it would be the
+       first thing somebody sees the next time they come in to check
+       whether their game saved. */
+    el['account-delete-ask'].hidden = true;
+    accountMsg('account-delete-msg', '');
     renderAccount();
     if (!cloud().user()) setTimeout(function () { el['account-email'].focus(); }, 30);
   }
@@ -5022,7 +5391,7 @@ input[type=range]::-moz-range-thumb {
   /* ---------------- The register sheet ---------------- */
 
   function openRegister() {
-    if (!cloud()) return;
+    if (!cloud() || !CAN.register) return;
     el['register-sheet'].hidden = false;
     accountMsg('board-form-msg', '');
     renderRegisterForm();
@@ -5350,11 +5719,25 @@ input[type=range]::-moz-range-thumb {
       done.then(function () { return cloud().signOut(); })
           .then(function () {
             setCloudStatus('off');
-            logMsg('Signed out. This browser keeps its own copy.', 'info');
+            logMsg('Signed out. This ' + shellName() + ' keeps its own copy.', 'info');
             closeAccount();
             renderAccount();
           });
     });
+
+    el['account-delete'].addEventListener('click', function () {
+      sfxClick();
+      el['account-delete-ask'].hidden = false;
+      accountMsg('account-delete-msg', '');
+    });
+
+    el['account-delete-cancel'].addEventListener('click', function () {
+      sfxClick();
+      el['account-delete-ask'].hidden = true;
+      accountMsg('account-delete-msg', '');
+    });
+
+    el['account-delete-go'].addEventListener('click', deleteAccount);
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !el['account-sheet'].hidden) closeAccount();
@@ -5362,21 +5745,81 @@ input[type=range]::-moz-range-thumb {
     });
   }
 
+  /* Closing the account for good.
+     ---------------------------------------------
+     The order matters and is the opposite of what it looks like. The
+     server goes first, because if it refuses, nothing should have
+     happened: the player still has their account, their save is
+     untouched, and the message says so. Only once the account is
+     actually gone is the local copy cleared -- a browser holding the
+     save of an account that no longer exists would quietly push it
+     back up under a new sign-in and look, to the player, like the
+     deletion had not worked.
+
+     Nothing here is platform-gated. The account is the same account on
+     the website and in the app, so closing it has to be possible from
+     either; Apple requires an in-app route to it, and a player on the
+     web has exactly the same right to one. */
+  function deleteAccount() {
+    if (!signedIn()) return;
+    el['account-delete-go'].disabled = true;
+    el['account-delete-cancel'].disabled = true;
+    accountMsg('account-delete-msg', 'Closing the account…');
+
+    cloud().deleteAccount()
+      .then(function () {
+        /* Local, now that the remote is gone. The reset is the same one
+           the Records tab offers, so a closed account and a scuttled
+           fleet leave the browser in exactly one state rather than two
+           that differ in ways nobody has thought about. */
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+        writeRev(0);
+        ambientStop();
+        state = defaultState();
+        run = null;
+        clearSightings();
+        cloudPending = false;
+        scorePending = false;
+        setCloudStatus('off');
+        applyCollapsed();
+        setMuted(state.muted);
+        renderAll();
+        renderLog();
+        logMsg('Your account is closed. This is a fresh berth, saved on this ' +
+               shellName() + ' alone.', 'info');
+        /* The confirmation lands where the warning was, not in a sheet
+           that has already been shut: a destructive thing is confirmed
+           done in the place it was asked for. */
+        el['account-delete-ask'].hidden = true;
+        accountMsg('account-msg-in', 'Your account is closed and your save is gone.');
+        renderAccount();
+      })
+      .catch(function (err) {
+        accountMsg('account-delete-msg',
+          err.message || 'Could not close the account. Nothing was deleted.', true);
+      })
+      .then(function () {
+        el['account-delete-go'].disabled = false;
+        el['account-delete-cancel'].disabled = false;
+      });
+  }
+
   /* Two saves that both have real progress. Never resolved silently:
      one of them is about to be overwritten and only the player knows
      which one matters. */
   function askWhichSave(row, here, there) {
+    var where = shellName();
     var keepLocal = window.confirm(
-      'This browser has ' + plural(here, 'voyage') + ' on it.\n' +
+      'This ' + where + ' has ' + plural(here, 'voyage') + ' on it.\n' +
       'Your account has ' + plural(there, 'voyage') + '.\n\n' +
-      'OK — keep what is in this browser and overwrite the account.\n' +
-      'Cancel — load the account and discard what is in this browser.'
+      'OK — keep what is in this ' + where + ' and overwrite the account.\n' +
+      'Cancel — load the account and discard what is in this ' + where + '.'
     );
     if (keepLocal) {
       writeRev(row.rev || 1);
       cloudPending = true;
       pushSave().then(function () {
-        logMsg('Kept this browser\'s progress and wrote it to your account.', 'info');
+        logMsg('Kept this ' + shellName() + '\'s progress and wrote it to your account.', 'info');
       });
     } else {
       adoptRemote(row);
@@ -5444,12 +5887,39 @@ input[type=range]::-moz-range-thumb {
       });
     }
     resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+
+    /* Watch the element, not the window. Turning a phone fires `resize`
+       before iOS has finished laying the page out, so a handler on that
+       event measures the width of the orientation you have just left
+       and the scene keeps that shape until something else nudges it. A
+       ResizeObserver runs after layout by definition, so it reads the
+       box the player can actually see.
+
+       It also catches the two other things that change this box and
+       that the window event only ever caught by accident: a side panel
+       collapsing into its rail, and the browser toolbar sliding away
+       under a scroll. Window resize stays as the fallback for anything
+       without an observer. */
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeCanvas).observe(cv);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
   }
 
   function resizeCanvas() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var rect = cv.getBoundingClientRect();
+
+    /* A zero-sized measurement is a real reading of a box that is
+       mid-rotation or laid out behind a closed panel, and acting on it
+       costs more than skipping it: the backing store goes to nothing,
+       the frame draws blank, and every float over the boat clamps to
+       the same nonsense x until the next resize. The observer fires
+       again the moment the box comes back, so nothing is lost by
+       waiting for a size worth having. */
+    if (rect.width < 1 || rect.height < 1) return;
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     scene.w = rect.width;
     scene.h = rect.height;
     cv.width = Math.round(rect.width * dpr);
@@ -5838,10 +6308,43 @@ input[type=range]::-moz-range-thumb {
 
   /* ---------------- Wiring ---------------- */
 
+  /* ---------------- Leaving the game ----------------
+     In a browser an outside link is an ordinary new tab. Inside the app
+     it has to hand off to Safari: a WKWebView that follows an outside
+     link navigates the app itself to a web page, leaving the player
+     stuck on someone else's site with no back button and no way out
+     but force-quitting. '_system' is the target Capacitor's own URL
+     handling watches for, and a browser treats it as a plain new
+     window, so the one call is right on both shells.
+     --------------------------------------------- */
+
+  function openExternal(url) {
+    if (CAN.native) { window.open(url, '_system'); return; }
+    window.open(url, '_blank', 'noopener');
+  }
+
+  /* Delegated, rather than a rule to remember at each link. There is no
+     outside link in the page today; the point is that the next one
+     added cannot trap the app simply by being written the usual way.
+     Only http(s) is taken: in-page anchors, mailto: and tel: are left
+     to the system, which already does the right thing with them. */
+  function bindExternalLinks() {
+    if (!CAN.native) return;
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (!/^https?:/i.test(href)) return;
+      e.preventDefault();
+      openExternal(href);
+    });
+  }
+
   function bind() {
     // Browsers only allow audio to start from a gesture; every pointer press
     // creates or resumes the context, and is a cheap no-op after the first.
     document.addEventListener('pointerdown', ensureAudio);
+    bindExternalLinks();
 
     el['action-btn'].addEventListener('click', function () {
       if (run) recall('manual'); else launch();
@@ -5942,6 +6445,9 @@ input[type=range]::-moz-range-thumb {
 
   function boot() {
     cacheDom();
+    /* Before anything renders, so nothing a shell cannot do is ever on
+       screen even for a frame. */
+    applyCapabilities();
     cloudRev = readRev();
     state = load();
     buildCrew();
